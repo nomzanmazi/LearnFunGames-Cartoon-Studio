@@ -56,6 +56,26 @@
   const content = document.getElementById("learningActivityContent");
   const closeButton = document.getElementById("closeLearningActivity");
   const categories = document.getElementById("learningCategories");
+  const language = document.getElementById("learningLanguage");
+
+  if (language) {
+    try {
+      const savedLanguage = localStorage.getItem("learnfungames-language");
+      if (savedLanguage && Array.from(language.options).some(option => option.value === savedLanguage)) {
+        language.value = savedLanguage;
+      }
+    } catch (error) {
+      // Preferences can remain in memory when browser storage is unavailable.
+    }
+
+    language.addEventListener("change", () => {
+      try {
+        localStorage.setItem("learnfungames-language", language.value);
+      } catch (error) {
+        // The lesson can still be used when browser storage is unavailable.
+      }
+    });
+  }
 
   function closeLesson() {
     if (activity) activity.hidden = true;
@@ -111,6 +131,7 @@
     next.type = "button";
     next.textContent = "Next";
     next.hidden = true;
+    next.disabled = false;
     next.addEventListener("click", nextQuestion);
     content.appendChild(next);
   }
@@ -136,7 +157,13 @@
     const feedback = content.querySelector("#learning-feedback");
     feedback.hidden = false;
     feedback.textContent = (correct ? "🎉 Correct! " : "🌱 Good try! ") + item.feedback;
-    content.querySelector("button[hidden]")?.removeAttribute("hidden");
+    const next = Array.from(content.querySelectorAll("button"))
+      .find(button => button.textContent === "Next");
+    if (next) {
+      next.hidden = false;
+      next.disabled = false;
+      next.removeAttribute("disabled");
+    }
   }
 
   function nextQuestion() {

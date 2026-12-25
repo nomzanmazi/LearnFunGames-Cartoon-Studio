@@ -1,0 +1,86 @@
+:root {
+  --learning-correct: #4f8f6b;
+  --learning-wrong: #a95050;
+}
+
+.learning-activity #learningActivityContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.learning-activity #learningActivityContent > p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.learning-activity #learningActivityContent > h4 {
+  max-width: 620px;
+  font-size: clamp(1.1rem, 3vw, 1.35rem);
+}
+
+.learning-activity #learningActivityContent > div {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.learning-activity #learningActivityContent > div button {
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: #f8fbf9;
+  white-space: normal;
+}
+
+.learning-activity #learningActivityContent > div button:hover:not(:disabled) {
+  border-color: #a8bbb3;
+  background: #edf7ef;
+}
+
+.learning-activity #learningActivityContent > div button[data-answer-state="correct"] {
+  border-color: var(--learning-correct);
+  background: #e5f3e8;
+  color: #315f45;
+}
+
+.learning-activity #learningActivityContent > div button[data-answer-state="incorrect"] {
+  border-color: var(--learning-wrong);
+  background: #faeaea;
+  color: #7a3939;
+}
+
+.learning-activity #learningActivityContent > div button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.learning-activity #learning-feedback {
+  max-width: 620px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #eef5f1;
+  color: var(--ink);
+}
+
+.learning-activity #learningActivityContent > button {
+  margin: 4px 5px 0;
+}
+
+.learning-activity #learningActivityContent > button:first-of-type {
+  background: var(--navy);
+  color: var(--white);
+}
+
+@media (max-width: 540px) {
+  .learning-activity {
+    padding: 20px 14px;
+  }
+
+  .learning-activity #learningActivityContent > div {
+    grid-template-columns: 1fr;
+  }
+}

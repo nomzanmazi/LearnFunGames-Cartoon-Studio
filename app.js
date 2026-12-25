@@ -11,6 +11,9 @@ let exporting = false;
 
 function status(message) { $("status").textContent = message; }
 
+const year = document.getElementById("year");
+if (year) year.textContent = new Date().getFullYear();
+
 function currentScene() {
   return {
     character: $("character").value,
@@ -106,7 +109,24 @@ function drawScene(scene, time) {
   context.fillStyle = "#172f3c";
   context.textAlign = "center";
   context.font = "bold 29px Georgia";
-  context.fillText(scene.caption.slice(0, 35), 270, 102);
+  const caption = scene.caption.slice(0, 90);
+  const words = caption.split(/\s+/);
+  const lines = [];
+  let line = "";
+  words.forEach(word => {
+    const candidate = line ? `${line} ${word}` : word;
+    if (context.measureText(candidate).width > 450 && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  });
+  if (line) lines.push(line);
+  const visibleLines = lines.slice(0, 3);
+  const lineHeight = 34;
+  const firstLineY = 102 - ((visibleLines.length - 1) * lineHeight) / 2;
+  visibleLines.forEach((text, index) => context.fillText(text, 270, firstLineY + index * lineHeight));
 
   const bob = scene.action === "jump" ? Math.abs(Math.sin(time * 5)) * 48 : Math.sin(time * 2) * 6;
   const y = 590 - bob;
@@ -269,24 +289,25 @@ $("export").addEventListener("click", async () => {
   previewRun++;
   cancelAnimationFrame(animationFrame);
   exporting = true;
-  const stream = canvas.captureStream(30);
-  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "video/webm";
-  const recorder = new MediaRecorder(stream, { mimeType: mime });
-  const parts = [];
-
-  recorder.addEventListener("dataavailable", event => { if (event.data.size) parts.push(event.data); });
-  recorder.addEventListener("stop", () => {
-    const url = URL.createObjectURL(new Blob(parts, { type: mime }));
-    const download = document.createElement("a");
-    download.href = url;
-    download.download = "learnfungames-cartoon.webm";
-    download.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    status("Video downloaded.");
-  });
-
-  recorder.start();
+  let stream = null;
+  let recorder = null;
   try {
+    stream = canvas.captureStream(30);
+    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "video/webm";
+    recorder = new MediaRecorder(stream, { mimeType: mime });
+    const parts = [];
+
+    const stopped = new Promise(resolve => {
+      recorder.addEventListener("dataavailable", event => { if (event.data.size) parts.push(event.data); });
+      recorder.addEventListener("stop", resolve, { once: true });
+      recorder.addEventListener("error", event => {
+        status(`Video export error: ${event.error?.message || "Recording failed."}`);
+        resolve();
+      }, { once: true });
+    });
+
+    recorder.start();
+    status("Rendering cartoon...");
     for (const scene of scenes) {
       const start = performance.now();
       await new Promise(resolve => {
@@ -299,19 +320,44 @@ $("export").addEventListener("click", async () => {
         requestAnimationFrame(frame);
       });
     }
-  } finally {
     recorder.stop();
-    stream.getTracks().forEach(track => track.stop());
+    await stopped;
+
+    if (parts.length) {
+      const url = URL.createObjectURL(new Blob(parts, { type: recorder.mimeType || "video/webm" }));
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = "learnfungames-cartoon.webm";
+      document.body.appendChild(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      status("Video downloaded.");
+    } else if (!$("status").textContent.startsWith("Video export error")) {
+      status("No video was recorded.");
+    }
+  } catch (error) {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    status(`Video export error: ${error.message}`);
+  } finally {
+    if (stream) stream.getTracks().forEach(track => track.stop());
     exporting = false;
   }
-  status("Rendering complete. Downloading video.");
 });
 
 function previewAudioFile(input) {
   const file = input.files[0];
   if (!file) return;
-  if (previewPlayer) { previewPlayer.pause(); previewPlayer = null; }
-  previewPlayer = new Audio(URL.createObjectURL(file));
+  if (previewPlayer) {
+    previewPlayer.pause();
+    if (previewPlayer.src.startsWith("blob:")) URL.revokeObjectURL(previewPlayer.src);
+    previewPlayer = null;
+  }
+  const url = URL.createObjectURL(file);
+  previewPlayer = new Audio(url);
+  previewPlayer.addEventListener("ended", () => {
+    URL.revokeObjectURL(url);
+  }, { once: true });
   previewPlayer.play().catch(() => status("The browser could not play this audio file."));
   status("Audio preview started. Audio is not included in export yet.");
 }

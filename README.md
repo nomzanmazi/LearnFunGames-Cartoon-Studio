@@ -22,6 +22,17 @@ python3 -m http.server 4173
 
 Open `http://localhost:4173/index.html` in a modern browser.
 
+## Publish with GitHub Pages
+
+The repository includes a GitHub Actions workflow that deploys the static app whenever changes are pushed to `main`.
+
+1. In the repository, open **Settings → Pages**.
+2. Set the build and deployment source to **GitHub Actions**.
+3. Push the project to `main`, or run **Deploy to GitHub Pages** from the **Actions** tab.
+4. After the workflow succeeds, visit <https://nomzanmazi.github.io/LearnFunGames-Cartoon-Studio-github.io/>.
+
+No build step or hosting subscription is needed.
+
 ## Optional Supabase
 
 The app remains usable without Supabase. To configure it:
