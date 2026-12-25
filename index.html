@@ -1,10 +1,239 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LearnFunGames Cartoon Studio</title><link rel="stylesheet" href="style.css"></head><body>
-<header><b>✦ LearnFunGames</b><span> CARTOON STUDIO · FREE CREATOR</span></header><main><h1>Bring your stories to life.</h1><p>Create a cartoon scene by scene, or turn a short story into an animated storyboard.</p>
-<div class="layout"><aside><nav><button id="manualTab" class="active">Scene editor</button><button id="storyTab">Story maker</button></nav>
-<section id="manual"><label>Character<select id="character"><option value="child">Young learner</option><option value="girl">Young learner 2</option><option value="lion">Friendly lion</option><option value="teacher">Teacher</option></select></label>
-<label>Background<select id="background"><option value="park">Sunny park</option><option value="classroom">Classroom</option><option value="home">Home</option><option value="dream">Dream sky</option></select></label>
-<label>Movement<select id="action"><option>wave</option><option>walk</option><option>jump</option><option>think</option><option>celebrate</option><option>study</option></select></label>
-<label>Caption<input id="caption" maxlength="90" value="Dream big. You can do it!"></label><label>Duration <span id="secs">4</span> seconds<input id="duration" type="range" min="2" max="10" value="4"></label><button class="main" id="add">＋ Add scene</button></section>
-<section id="story" hidden><label>Write your story<textarea id="storyText" rows="8" placeholder="A child dreams of becoming a doctor. They make a plan, study every day and keep trying..."></textarea></label><p class="muted">The free story planner uses local rules. Your story is not sent to an AI service.</p><button class="main" id="make">Create cartoon scenes</button></section>
-<hr><label>Voice narration <input id="voice" type="file" accept="audio/*"></label><label>Music <input id="music" type="file" accept="audio/*"></label><p class="muted">Audio preview only in this starter. It is not yet mixed into exported video.</p><button id="save">Save project (optional)</button><p id="status">Ready.</p></aside>
-<section class="editor"><div class="bar"><b>Video preview · Vertical 9:16</b><div><button id="preview">▶ Preview</button><button class="main" id="export">Export WebM</button></div></div><canvas id="screen" width="540" height="960"></canvas><div class="bar"><b>Scenes</b><button id="clear">Clear all</button></div><div id="scenes"></div></section></div></main><footer>Learn · Plan · Work · Achieve</footer><script src="config.js" onerror="this.remove()"></script><script src="app.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d3a">
+  <meta name="description" content="LearnFun Games - a fun creative cartoon studio and children's learning hub.">
+  <title>LearnFun Games | Cartoon Studio & Learning Hub</title>
+
+  <!-- Preserve the existing stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Separate styling for the learning hub -->
+  <link rel="stylesheet" href="learning.css">
+</head>
+
+<body>
+  <header>
+    <b>✦ LearnFunGames</b>
+    <span>CARTOON STUDIO · FREE CREATOR</span>
+  </header>
+
+  <main>
+    <h1>Bring your stories to life.</h1>
+    <p>Create a cartoon scene by scene, or explore fun activities that help you learn, grow and achieve.</p>
+
+    <!-- LEARNING HUB -->
+    <section id="learningHub" class="learning-hub">
+      <div class="learning-heading">
+        <h2>🌟 Your Learning Adventure</h2>
+        <p>Discover your strengths, explore new ideas and enjoy learning every day.</p>
+      </div>
+
+      <div class="learning-preferences">
+        <label for="learningLanguage">
+          Choose your preferred language
+          <select id="learningLanguage" name="learningLanguage">
+            <option value="en">English</option>
+            <option value="af">Afrikaans</option>
+            <option value="nr">isiNdebele</option>
+            <option value="xh">isiXhosa</option>
+            <option value="zu">isiZulu</option>
+            <option value="nso">Sepedi (Sesotho sa Leboa)</option>
+            <option value="st">Sesotho</option>
+            <option value="tn">Setswana</option>
+            <option value="ss">siSwati</option>
+            <option value="ve">Tshivenda</option>
+            <option value="ts">itsonga</option>
+          </select>
+        </label>
+        <p class="muted">This saves your language preference. Lessons are not automatically translated.</p>
+      </div>
+
+      <div id="learningCategories" class="learning-categories">
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">💖</div>
+          <h3>Self-Esteem & Confidence</h3>
+          <p>Discover your strengths, believe in yourself and celebrate what makes you special.</p>
+          <button type="button" class="learning-start" data-category="confidence">
+            Start learning
+          </button>
+        </article>
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">🚀</div>
+          <h3>Motivation & Goals</h3>
+          <p>Dream big, make a plan, keep practising and celebrate every achievement.</p>
+          <button type="button" class="learning-start" data-category="goals">
+            Start learning
+          </button>
+        </article>
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">🤝</div>
+          <h3>Family & Friendship</h3>
+          <p>Explore kindness, teamwork, respect, communication and healthy relationships.</p>
+          <button type="button" class="learning-start" data-category="relationships">
+            Start learning
+          </button>
+        </article>
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">🎨</div>
+          <h3>Creativity & Imagination</h3>
+          <p>Use your imagination to draw, invent, tell stories and discover new possibilities.</p>
+          <button type="button" class="learning-start" data-category="creativity">
+            Start learning
+          </button>
+        </article>
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">🌱</div>
+          <h3>Life Skills & Good Behaviour</h3>
+          <p>Practise responsibility, honesty, good manners, problem-solving and caring for others.</p>
+          <button type="button" class="learning-start" data-category="lifeskills">
+            Start learning
+          </button>
+        </article>
+
+        <article class="learning-card">
+          <div class="learning-icon" aria-hidden="true">🔍</div>
+          <h3>Learning & Discovery</h3>
+          <p>Ask questions, explore the world, develop knowledge and enjoy discovering new things.</p>
+          <button type="button" class="learning-start" data-category="discovery">
+            Start learning
+          </button>
+        </article>
+
+      </div>
+
+      <section id="learningActivity" class="learning-activity" hidden aria-live="polite">
+        <h3 id="learningActivityTitle">Your activity</h3>
+        <div id="learningActivityContent"></div>
+        <button type="button" id="closeLearningActivity">Back to categories</button>
+      </section>
+    </section>
+
+    <hr>
+
+    <!-- EXISTING CARTOON STUDIO -->
+    <section id="cartoonStudio">
+      <h2>🎬 Cartoon Studio</h2>
+      <p>Create a cartoon scene by scene, or turn a short story into an animated storyboard.</p>
+
+      <div class="layout">
+        <aside>
+          <nav>
+            <button id="manualTab" class="active">Scene editor</button>
+            <button id="storyTab">Story maker</button>
+          </nav>
+
+          <section id="manual">
+            <label>
+              Character
+              <select id="character">
+                <option value="child">Young learner</option>
+                <option value="girl">Young learner 2</option>
+                <option value="lion">Friendly lion</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </label>
+
+            <label>
+              Background
+              <select id="background">
+                <option value="park">Sunny park</option>
+                <option value="classroom">Classroom</option>
+                <option value="home">Home</option>
+                <option value="dream">Dream sky</option>
+              </select>
+            </label>
+
+            <label>
+              Movement
+              <select id="action">
+                <option>wave</option>
+                <option>walk</option>
+                <option>jump</option>
+                <option>think</option>
+                <option>celebrate</option>
+                <option>study</option>
+              </select>
+            </label>
+
+            <label>
+              Caption
+              <input id="caption" maxlength="90" value="Dream big. You can do it!">
+            </label>
+
+            <label>
+              Duration <span id="secs">4</span> seconds
+              <input id="duration" type="range" min="2" max="10" value="4">
+            </label>
+
+            <button class="main" id="add">＋ Add scene</button>
+          </section>
+
+          <section id="story" hidden>
+            <label>
+              Write your story
+              <textarea id="storyText" rows="8" placeholder="A child dreams of becoming a doctor. They make a plan, study every day and keep trying..."></textarea>
+            </label>
+
+            <p class="muted">The free story planner uses local rules. Your story is not sent to an AI service.</p>
+            <button class="main" id="make">Create cartoon scenes</button>
+          </section>
+
+          <hr>
+
+          <label>
+            Voice narration
+            <input id="voice" type="file" accept="audio/*">
+          </label>
+
+          <label>
+            Music
+            <input id="music" type="file" accept="audio/*">
+          </label>
+
+          <p class="muted">Audio preview only in this starter. It is not yet mixed into exported video.</p>
+
+          <button id="save">Save project (optional)</button>
+          <p id="status" aria-live="polite">Ready.</p>
+        </aside>
+
+        <section class="editor">
+          <div class="bar">
+            <b>Video preview · Vertical 9:16</b>
+            <div>
+              <button id="preview">▶ Preview</button>
+              <button class="main" id="export">Export WebM</button>
+            </div>
+          </div>
+
+          <canvas id="screen" width="540" height="960"></canvas>
+
+          <div class="bar">
+            <b>Scenes</b>
+            <button id="clear">Clear all</button>
+          </div>
+
+          <div id="scenes"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>Learn · Plan · Create · Work · Achieve</footer>
+
+  <!-- Keep the existing scripts -->
+  <script src="config.js" onerror="this.remove()"></script>
+  <script src="app.js"></script>
+
+  <!-- Learning hub functionality -->
+  <script src="learning.js"></script>
+</body>
+</html>
