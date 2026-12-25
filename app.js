@@ -1,19 +1,395 @@
-const $=id=>document.getElementById(id),c=$("screen"),x=c.getContext("2d");let scenes=[],idx=0,raf=0;
-function status(t){$("status").textContent=t}function current(){return{character:$("character").value,background:$("background").value,action:$("action").value,caption:$("caption").value||"Keep learning!",duration:+$("duration").value}}
-function add(s=current()){scenes.push({...s});idx=scenes.length-1;list();draw(s,0);status("Scene added.")}
-function list(){let el=$("scenes");el.innerHTML="";scenes.forEach((s,i)=>{let d=document.createElement("div");d.className="scene";let b=document.createElement("button");b.textContent="Remove";b.onclick=()=>{scenes.splice(i,1);idx=Math.max(0,Math.min(idx,scenes.length-1));list();draw(scenes[idx]||current(),0)};d.innerHTML="<b>Scene "+(i+1)+"</b><p>"+safe(s.caption)+"</p>";d.append(b);d.onclick=e=>{if(e.target!==b){idx=i;list();draw(s,0)}};el.append(d)})}
-function safe(s){return String(s).replace(/[&<>]/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[a]))}
-function draw(s,t){s=s||current();let g=x.createLinearGradient(0,0,0,960),colors=s.background==="dream"?["#6888bb","#f2c5d2"]:s.background==="classroom"?["#f6df9e","#eeb8a6"]:s.background==="home"?["#f5d6b2","#d9b4a1"]:["#91d9eb","#e8f4c5"];g.addColorStop(0,colors[0]);g.addColorStop(1,colors[1]);x.fillStyle=g;x.fillRect(0,0,540,960);
-if(s.background==="park"){x.fillStyle="#79bd75";x.fillRect(0,680,540,280);[65,455].forEach(a=>{x.fillStyle="#805b3c";x.fillRect(a,410,18,300);x.fillStyle="#4c9c66";x.beginPath();x.arc(a+8,405,75,0,7);x.fill()})}
-x.fillStyle="#ffffffdf";x.beginPath();x.roundRect(28,35,484,115,20);x.fill();x.fillStyle="#172f3c";x.textAlign="center";x.font="bold 29px Georgia";x.fillText(s.caption.slice(0,35),270,102);
-let bob=s.action==="jump"?Math.abs(Math.sin(t*5))*48:Math.sin(t*2)*6,y=590-bob;if(s.character==="lion"){x.fillStyle="#d99a42";x.beginPath();x.arc(270,y-40,105,0,7);x.fill();x.fillStyle="#f6d79d";x.beginPath();x.arc(270,y-40,65,0,7);x.fill();x.fillStyle="#282323";x.beginPath();x.arc(248,y-55,7,0,7);x.arc(292,y-55,7,0,7);x.fill()}else{x.strokeStyle="#4c5360";x.lineWidth=22;x.lineCap="round";let st=s.action==="walk"?Math.sin(t*8)*20:0;x.beginPath();x.moveTo(245,y+85);x.lineTo(230+st,y+205);x.moveTo(295,y+85);x.lineTo(310-st,y+205);x.stroke();x.fillStyle=s.character==="girl"?"#d66f9c":s.character==="teacher"?"#4b83a8":"#e7a34c";x.beginPath();x.roundRect(195,y-10,150,150,35);x.fill();x.strokeStyle="#905b42";x.lineWidth=18;x.beginPath();let arm=s.action==="wave"?Math.sin(t*7)*40:0;x.moveTo(205,y+10);x.lineTo(150,y+70);x.moveTo(335,y+10);x.lineTo(390,y-25-arm);x.stroke();x.fillStyle="#a96d4d";x.beginPath();x.arc(270,y-90,78,0,7);x.fill();x.fillStyle="white";x.beginPath();x.arc(242,y-103,15,0,7);x.arc(298,y-103,15,0,7);x.fill();x.fillStyle="#222";x.beginPath();x.arc(245,y-102,6,0,7);x.arc(301,y-102,6,0,7);x.fill();x.strokeStyle="#633d32";x.lineWidth=5;x.beginPath();x.arc(270,y-65,24,.2,2.9);x.stroke()}
-x.fillStyle="#172f3c";x.fillRect(50,840,440,65);x.fillStyle="#d8bd87";x.font="bold 21px system-ui";x.fillText("LEARNFUN GAMES",270,881);x.textAlign="start"}
-function play(){cancelAnimationFrame(raf);let s=scenes[idx]||current(),start=performance.now();function tick(n){let t=(n-start)/1000;draw(s,t);if(t<s.duration)raf=requestAnimationFrame(tick)}raf=requestAnimationFrame(tick)}
-function storyToScenes(t){let sentences=t.match(/[^.!?]+[.!?]?/g)||[];return sentences.slice(0,8).map((a,i)=>{let z=a.toLowerCase(),r=z.match(/dream|wish|hope/)?["dream","think"]:z.match(/plan|goal|write/)?["classroom","study"]:z.match(/study|learn|school|work/)?["classroom","study"]:z.match(/try|again|never|mistake/)?["park","walk"]:z.match(/achieve|success|win|become|graduate/)?["dream","celebrate"]:["park","wave"];return{character:i%2?"girl":"child",background:r[0],action:r[1],caption:a.trim(),duration:4}})}
-$("add").onclick=()=>add();$("duration").oninput=()=>$("secs").textContent=$("duration").value;$("preview").onclick=()=>{if(!scenes.length)add();play()};$("clear").onclick=()=>{scenes=[];idx=0;list();draw(current(),0)};
-$("manualTab").onclick=()=>{ $("manual").hidden=false;$("story").hidden=true;$("manualTab").classList.add("active");$("storyTab").classList.remove("active")};$("storyTab").onclick=()=>{$("manual").hidden=true;$("story").hidden=false;$("storyTab").classList.add("active");$("manualTab").classList.remove("active")};
-$("make").onclick=()=>{let a=storyToScenes($("storyText").value);if(!a.length){status("Write a story first.");return}scenes=a;idx=0;list();play();status(a.length+" scenes created.")};
-$("export").onclick=async()=>{if(!scenes.length){status("Add scenes first.");return}if(!c.captureStream||!window.MediaRecorder){status("Video recording is not supported by this browser.");return}let stream=c.captureStream(30),mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(MediaRecorder.isTypeSupported)||"video/webm",rec=new MediaRecorder(stream,{mimeType:mime}),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};rec.onstop=()=>{let u=URL.createObjectURL(new Blob(parts,{type:mime})),a=document.createElement("a");a.href=u;a.download="learnfungames-cartoon.webm";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);status("Video downloaded.")};rec.start();for(let s of scenes){let start=performance.now();await new Promise(done=>{function f(n){let t=(n-start)/1000;draw(s,t);if(t<s.duration)requestAnimationFrame(f);else done()}requestAnimationFrame(f)})}rec.stop();stream.getTracks().forEach(t=>t.stop());status("Rendering in browser… keep this tab open.")};
-$("voice").onchange=()=>audioPreview($("voice"));$("music").onchange=()=>audioPreview($("music"));function audioPreview(input){let f=input.files[0];if(f){new Audio(URL.createObjectURL(f)).play().catch(()=>{});status("Audio preview started. Audio is not included in export yet.")}}
-$("save").onclick=async()=>{let q=window.ELFG_CONFIG||{};if(!q.supabaseUrl||!q.supabaseAnonKey){status("Add Supabase settings to config.js to enable saving.");return}try{let r=await fetch(q.supabaseUrl+"/rest/v1/cartoon_projects",{method:"POST",headers:{apikey:q.supabaseAnonKey,Authorization:"Bearer "+q.supabaseAnonKey,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({title:"My cartoon",project_data:{scenes}})});if(!r.ok)throw Error(await r.text());status("Project saved.")}catch(e){status("Save error: "+e.message)}};
-add({character:"child",background:"park",action:"wave",caption:"Dream big. You can do it!",duration:4});
+const $ = id => document.getElementById(id);
+const canvas = $("screen");
+const context = canvas.getContext("2d");
+
+let scenes = [];
+let currentIndex = 0;
+let animationFrame = 0;
+let previewRun = 0;
+let previewAudio = null;
+
+function status(message) {
+  $("status").textContent = message;
+}
+
+function currentScene() {
+  return {
+    character: $("character").value,
+    background: $("background").value,
+    action: $("action").value,
+    caption: $("caption").value || "Keep learning!",
+    duration: Number($("duration").value)
+  };
+}
+
+function safe(text) {
+  return String(text).replace(/[&<>]/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;"
+  })[character]);
+}
+
+function addScene(scene = currentScene()) {
+  scenes.push({ ...scene });
+  currentIndex = scenes.length - 1;
+  renderSceneList();
+  drawScene(scene, 0);
+  status("Scene added.");
+}
+
+function renderSceneList() {
+  const list = $("scenes");
+  list.innerHTML = "";
+
+  scenes.forEach((scene, index) => {
+    const item = document.createElement("div");
+    item.className = "scene";
+
+    const heading = document.createElement("b");
+    heading.textContent = `Scene ${index + 1}`;
+
+    const caption = document.createElement("p");
+    caption.innerHTML = safe(scene.caption);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      scenes.splice(index, 1);
+      currentIndex = Math.max(0, Math.min(currentIndex, scenes.length - 1));
+      renderSceneList();
+      drawScene(scenes[currentIndex] || currentScene(), 0);
+      status("Scene removed.");
+    });
+
+    item.append(heading, caption, remove);
+    item.addEventListener("click", event => {
+      if (event.target === remove) return;
+      currentIndex = index;
+      drawScene(scene, 0);
+    });
+    list.appendChild(item);
+  });
+}
+
+function drawRoundedRectangle(x, y, width, height, radius) {
+  if (typeof context.roundRect === "function") {
+    context.roundRect(x, y, width, height, radius);
+  } else {
+    context.rect(x, y, width, height);
+  }
+}
+
+function drawScene(scene, time) {
+  scene = scene || currentScene();
+
+  const gradient = context.createLinearGradient(0, 0, 0, 960);
+  const colors = scene.background === "dream" ? ["#6888bb", "#f2c5d2"]
+    : scene.background === "classroom" ? ["#f6df9e", "#eeb8a6"]
+      : scene.background === "home" ? ["#f5d6b2", "#d9b4a1"]
+        : ["#91d9eb", "#e8f4c5"];
+  gradient.addColorStop(0, colors[0]);
+  gradient.addColorStop(1, colors[1]);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 540, 960);
+
+  if (scene.background === "park") {
+    context.fillStyle = "#79bd75";
+    context.fillRect(0, 680, 540, 280);
+    [65, 455].forEach(xPosition => {
+      context.fillStyle = "#805b3c";
+      context.fillRect(xPosition, 410, 18, 300);
+      context.fillStyle = "#4c9c66";
+      context.beginPath();
+      context.arc(xPosition + 8, 405, 75, 0, 7);
+      context.fill();
+    });
+  }
+
+  context.fillStyle = "#ffffffdf";
+  context.beginPath();
+  drawRoundedRectangle(28, 35, 484, 115, 20);
+  context.fill();
+  context.fillStyle = "#172f3c";
+  context.textAlign = "center";
+  context.font = "bold 29px Georgia";
+  context.fillText(scene.caption.slice(0, 35), 270, 102);
+
+  const bob = scene.action === "jump" ? Math.abs(Math.sin(time * 5)) * 48 : Math.sin(time * 2) * 6;
+  const y = 590 - bob;
+
+  if (scene.character === "lion") {
+    context.fillStyle = "#d99a42";
+    context.beginPath();
+    context.arc(270, y - 40, 105, 0, 7);
+    context.fill();
+    context.fillStyle = "#f6d79d";
+    context.beginPath();
+    context.arc(270, y - 40, 65, 0, 7);
+    context.fill();
+    context.fillStyle = "#282323";
+    context.beginPath();
+    context.arc(248, y - 55, 7, 0, 7);
+    context.arc(292, y - 55, 7, 0, 7);
+    context.fill();
+  } else {
+    context.strokeStyle = "#4c5360";
+    context.lineWidth = 22;
+    context.lineCap = "round";
+    const step = scene.action === "walk" ? Math.sin(time * 8) * 20 : 0;
+    context.beginPath();
+    context.moveTo(245, y + 85);
+    context.lineTo(230 + step, y + 205);
+    context.moveTo(295, y + 85);
+    context.lineTo(310 - step, y + 205);
+    context.stroke();
+
+    context.fillStyle = scene.character === "girl" ? "#d66f9c" : scene.character === "teacher" ? "#4b83a8" : "#e7a34c";
+    context.beginPath();
+    drawRoundedRectangle(195, y - 10, 150, 150, 35);
+    context.fill();
+
+    context.strokeStyle = "#905b42";
+    context.lineWidth = 18;
+    context.beginPath();
+    const arm = scene.action === "wave" ? Math.sin(time * 7) * 40 : 0;
+    context.moveTo(205, y + 10);
+    context.lineTo(150, y + 70);
+    context.moveTo(335, y + 10);
+    context.lineTo(390, y - 25 - arm);
+    context.stroke();
+
+    context.fillStyle = "#a96d4d";
+    context.beginPath();
+    context.arc(270, y - 90, 78, 0, 7);
+    context.fill();
+    context.fillStyle = "white";
+    context.beginPath();
+    context.arc(242, y - 103, 15, 0, 7);
+    context.arc(298, y - 103, 15, 0, 7);
+    context.fill();
+    context.fillStyle = "#222";
+    context.beginPath();
+    context.arc(245, y - 102, 6, 0, 7);
+    context.arc(301, y - 102, 6, 0, 7);
+    context.fill();
+    context.strokeStyle = "#633d32";
+    context.lineWidth = 5;
+    context.beginPath();
+    context.arc(270, y - 65, 24, 0.2, 2.9);
+    context.stroke();
+  }
+
+  context.fillStyle = "#172f3c";
+  context.fillRect(50, 840, 440, 65);
+  context.fillStyle = "#d8bd87";
+  context.font = "bold 21px system-ui";
+  context.fillText("LEARNFUN GAMES", 270, 881);
+  context.textAlign = "start";
+}
+
+async function playPreview() {
+  cancelAnimationFrame(animationFrame);
+  previewRun++;
+  const run = previewRun;
+
+  if (!scenes.length) addScene();
+
+  for (let index = 0; index < scenes.length; index++) {
+    if (run !== previewRun) return;
+    currentIndex = index;
+    const scene = scenes[index];
+    const start = performance.now();
+
+    await new Promise(resolve => {
+      function tick(now) {
+        if (run !== previewRun) {
+          resolve();
+          return;
+        }
+        const elapsed = (now - start) / 1000;
+        drawScene(scene, elapsed);
+        if (elapsed < scene.duration) {
+          animationFrame = requestAnimationFrame(tick);
+        } else {
+          resolve();
+        }
+      }
+      animationFrame = requestAnimationFrame(tick);
+    });
+  }
+
+  status("Preview complete.");
+}
+
+function storyToScenes(text) {
+  const sentences = text.match(/[^.!?]+[.!?]?/g) || [];
+  return sentences.slice(0, 8).map((sentence, index) => {
+    const lower = sentence.toLowerCase();
+    const scene = lower.match(/dream|wish|hope/) ? ["dream", "think"]
+      : lower.match(/plan|goal|write/) ? ["classroom", "study"]
+        : lower.match(/study|learn|school|work/) ? ["classroom", "study"]
+          : lower.match(/try|again|never|mistake/) ? ["park", "walk"]
+            : lower.match(/achieve|success|win|become|graduate/) ? ["dream", "celebrate"]
+              : ["park", "wave"];
+
+    return {
+      character: index % 2 ? "girl" : "child",
+      background: scene[0],
+      action: scene[1],
+      caption: sentence.trim(),
+      duration: 4
+    };
+  });
+}
+
+$("add").addEventListener("click", () => addScene());
+$("duration").addEventListener("input", () => $("secs").textContent = $("duration").value);
+$("preview").addEventListener("click", playPreview);
+$("clear").addEventListener("click", () => {
+  previewRun++;
+  cancelAnimationFrame(animationFrame);
+  scenes = [];
+  currentIndex = 0;
+  renderSceneList();
+  drawScene(currentScene(), 0);
+  status("All scenes cleared.");
+});
+
+$("manualTab").addEventListener("click", () => {
+  $("manual").hidden = false;
+  $("story").hidden = true;
+  $("manualTab").classList.add("active");
+  $("storyTab").classList.remove("active");
+});
+
+$("storyTab").addEventListener("click", () => {
+  $("manual").hidden = true;
+  $("story").hidden = false;
+  $("storyTab").classList.add("active");
+  $("manualTab").classList.remove("active");
+});
+
+$("make").addEventListener("click", () => {
+  const generated = storyToScenes($("storyText").value);
+  if (!generated.length) {
+    status("Write a story first.");
+    return;
+  }
+  scenes = generated;
+  currentIndex = 0;
+  renderSceneList();
+  playPreview();
+  status(`${generated.length} scenes created.`);
+});
+
+$("export").addEventListener("click", async () => {
+  if (!scenes.length) {
+    status("Add scenes first.");
+    return;
+  }
+  if (!canvas.captureStream || !window.MediaRecorder) {
+    status("Video recording is not supported by this browser.");
+    return;
+  }
+
+  const stream = canvas.captureStream(30);
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+    .find(type => MediaRecorder.isTypeSupported(type)) || "video/webm";
+  const recorder = new MediaRecorder(stream, { mimeType: mime });
+  const parts = [];
+
+  recorder.addEventListener("dataavailable", event => {
+    if (event.data.size) parts.push(event.data);
+  });
+  recorder.addEventListener("stop", () => {
+    const url = URL.createObjectURL(new Blob(parts, { type: mime }));
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "learnfungames-cartoon.webm";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    status("Video downloaded.");
+  });
+
+  recorder.start();
+  for (const scene of scenes) {
+    const start = performance.now();
+    await new Promise(resolve => {
+      function frame(now) {
+        const elapsed = (now - start) / 1000;
+        drawScene(scene, elapsed);
+        if (elapsed < scene.duration) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  recorder.stop();
+  stream.getTracks().forEach(track => track.stop());
+  status("Rendering complete. Downloading video.");
+});
+
+function previewAudio(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (previewAudio) {
+    previewAudio.pause();
+    previewAudio = null;
+  }
+  previewAudio = new Audio(URL.createObjectURL(file));
+  previewAudio.play().catch(() => status("The browser could not play this audio file."));
+  status("Audio preview started. Audio is not included in export yet.");
+}
+
+$("voice").addEventListener("change", () => previewAudio($("voice")));
+$("music").addEventListener("change", () => previewAudio($("music")));
+
+$("save").addEventListener("click", async () => {
+  const project = { title: "My cartoon", project_data: { scenes } };
+
+  try {
+    localStorage.setItem("learnfungames-cartoon-project", JSON.stringify(project));
+  } catch (error) {
+    status(`Local save error: ${error.message}`);
+  }
+
+  const config = window.ELFG_CONFIG || {};
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    status("Project saved locally in this browser.");
+    return;
+  }
+
+  try {
+    const response = await fetch(`${config.supabaseUrl}/rest/v1/cartoon_projects`, {
+      method: "POST",
+      headers: {
+        apikey: config.supabaseAnonKey,
+        Authorization: `Bearer ${config.supabaseAnonKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify(project)
+    });
+    if (!response.ok) throw new Error(await response.text());
+    status("Project saved locally and to Supabase.");
+  } catch (error) {
+    status(`Saved locally. Supabase save error: ${error.message}`);
+  }
+});
+
+try {
+  const saved = JSON.parse(localStorage.getItem("learnfungames-cartoon-project"));
+  if (saved && Array.isArray(saved.project_data?.scenes) && saved.project_data.scenes.length) {
+    scenes = saved.project_data.scenes;
+    currentIndex = 0;
+    renderSceneList();
+    drawScene(scenes[0], 0);
+    status("Saved local project restored.");
+  } else {
+    addScene({ character: "child", background: "park", action: "wave", caption: "Dream big. You can do it!", duration: 4 });
+  }
+} catch (error) {
+  addScene({ character: "child", background: "park", action: "wave", caption: "Dream big. You can do it!", duration: 4 });
+}
