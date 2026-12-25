@@ -6,11 +6,10 @@ let scenes = [];
 let currentIndex = 0;
 let animationFrame = 0;
 let previewRun = 0;
-let previewAudio = null;
+let previewPlayer = null;
+let exporting = false;
 
-function status(message) {
-  $("status").textContent = message;
-}
+function status(message) { $("status").textContent = message; }
 
 function currentScene() {
   return {
@@ -23,11 +22,7 @@ function currentScene() {
 }
 
 function safe(text) {
-  return String(text).replace(/[&<>]/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;"
-  })[character]);
+  return String(text).replace(/[&<>]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character]);
 }
 
 function addScene(scene = currentScene()) {
@@ -74,11 +69,8 @@ function renderSceneList() {
 }
 
 function drawRoundedRectangle(x, y, width, height, radius) {
-  if (typeof context.roundRect === "function") {
-    context.roundRect(x, y, width, height, radius);
-  } else {
-    context.rect(x, y, width, height);
-  }
+  if (typeof context.roundRect === "function") context.roundRect(x, y, width, height, radius);
+  else context.rect(x, y, width, height);
 }
 
 function drawScene(scene, time) {
@@ -190,6 +182,7 @@ function drawScene(scene, time) {
 }
 
 async function playPreview() {
+  if (exporting) return;
   cancelAnimationFrame(animationFrame);
   previewRun++;
   const run = previewRun;
@@ -204,17 +197,11 @@ async function playPreview() {
 
     await new Promise(resolve => {
       function tick(now) {
-        if (run !== previewRun) {
-          resolve();
-          return;
-        }
+        if (run !== previewRun) { resolve(); return; }
         const elapsed = (now - start) / 1000;
         drawScene(scene, elapsed);
-        if (elapsed < scene.duration) {
-          animationFrame = requestAnimationFrame(tick);
-        } else {
-          resolve();
-        }
+        if (elapsed < scene.duration) animationFrame = requestAnimationFrame(tick);
+        else resolve();
       }
       animationFrame = requestAnimationFrame(tick);
     });
@@ -233,14 +220,7 @@ function storyToScenes(text) {
           : lower.match(/try|again|never|mistake/) ? ["park", "walk"]
             : lower.match(/achieve|success|win|become|graduate/) ? ["dream", "celebrate"]
               : ["park", "wave"];
-
-    return {
-      character: index % 2 ? "girl" : "child",
-      background: scene[0],
-      action: scene[1],
-      caption: sentence.trim(),
-      duration: 4
-    };
+    return { character: index % 2 ? "girl" : "child", background: scene[0], action: scene[1], caption: sentence.trim(), duration: 4 };
   });
 }
 
@@ -273,10 +253,7 @@ $("storyTab").addEventListener("click", () => {
 
 $("make").addEventListener("click", () => {
   const generated = storyToScenes($("storyText").value);
-  if (!generated.length) {
-    status("Write a story first.");
-    return;
-  }
+  if (!generated.length) { status("Write a story first."); return; }
   scenes = generated;
   currentIndex = 0;
   renderSceneList();
@@ -285,24 +262,19 @@ $("make").addEventListener("click", () => {
 });
 
 $("export").addEventListener("click", async () => {
-  if (!scenes.length) {
-    status("Add scenes first.");
-    return;
-  }
-  if (!canvas.captureStream || !window.MediaRecorder) {
-    status("Video recording is not supported by this browser.");
-    return;
-  }
+  if (exporting) return;
+  if (!scenes.length) { status("Add scenes first."); return; }
+  if (!canvas.captureStream || !window.MediaRecorder) { status("Video recording is not supported by this browser."); return; }
 
+  previewRun++;
+  cancelAnimationFrame(animationFrame);
+  exporting = true;
   const stream = canvas.captureStream(30);
-  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
-    .find(type => MediaRecorder.isTypeSupported(type)) || "video/webm";
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "video/webm";
   const recorder = new MediaRecorder(stream, { mimeType: mime });
   const parts = [];
 
-  recorder.addEventListener("dataavailable", event => {
-    if (event.data.size) parts.push(event.data);
-  });
+  recorder.addEventListener("dataavailable", event => { if (event.data.size) parts.push(event.data); });
   recorder.addEventListener("stop", () => {
     const url = URL.createObjectURL(new Blob(parts, { type: mime }));
     const download = document.createElement("a");
@@ -314,50 +286,53 @@ $("export").addEventListener("click", async () => {
   });
 
   recorder.start();
-  for (const scene of scenes) {
-    const start = performance.now();
-    await new Promise(resolve => {
-      function frame(now) {
-        const elapsed = (now - start) / 1000;
-        drawScene(scene, elapsed);
-        if (elapsed < scene.duration) requestAnimationFrame(frame);
-        else resolve();
-      }
-      requestAnimationFrame(frame);
-    });
+  try {
+    for (const scene of scenes) {
+      const start = performance.now();
+      await new Promise(resolve => {
+        function frame(now) {
+          const elapsed = (now - start) / 1000;
+          drawScene(scene, elapsed);
+          if (elapsed < scene.duration) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+  } finally {
+    recorder.stop();
+    stream.getTracks().forEach(track => track.stop());
+    exporting = false;
   }
-  recorder.stop();
-  stream.getTracks().forEach(track => track.stop());
   status("Rendering complete. Downloading video.");
 });
 
-function previewAudio(input) {
+function previewAudioFile(input) {
   const file = input.files[0];
   if (!file) return;
-  if (previewAudio) {
-    previewAudio.pause();
-    previewAudio = null;
-  }
-  previewAudio = new Audio(URL.createObjectURL(file));
-  previewAudio.play().catch(() => status("The browser could not play this audio file."));
+  if (previewPlayer) { previewPlayer.pause(); previewPlayer = null; }
+  previewPlayer = new Audio(URL.createObjectURL(file));
+  previewPlayer.play().catch(() => status("The browser could not play this audio file."));
   status("Audio preview started. Audio is not included in export yet.");
 }
 
-$("voice").addEventListener("change", () => previewAudio($("voice")));
-$("music").addEventListener("change", () => previewAudio($("music")));
+$("voice").addEventListener("change", () => previewAudioFile($("voice")));
+$("music").addEventListener("change", () => previewAudioFile($("music")));
 
 $("save").addEventListener("click", async () => {
   const project = { title: "My cartoon", project_data: { scenes } };
+  let localSaved = false;
 
   try {
     localStorage.setItem("learnfungames-cartoon-project", JSON.stringify(project));
+    localSaved = true;
   } catch (error) {
     status(`Local save error: ${error.message}`);
   }
 
   const config = window.ELFG_CONFIG || {};
   if (!config.supabaseUrl || !config.supabaseAnonKey) {
-    status("Project saved locally in this browser.");
+    status(localSaved ? "Project saved locally in this browser." : "The project could not be saved locally.");
     return;
   }
 
@@ -373,9 +348,9 @@ $("save").addEventListener("click", async () => {
       body: JSON.stringify(project)
     });
     if (!response.ok) throw new Error(await response.text());
-    status("Project saved locally and to Supabase.");
+    status(localSaved ? "Project saved locally and to Supabase." : "Project saved to Supabase, but local saving failed.");
   } catch (error) {
-    status(`Saved locally. Supabase save error: ${error.message}`);
+    status(localSaved ? `Project saved locally. Supabase save error: ${error.message}` : `Project could not be saved. Supabase error: ${error.message}`);
   }
 });
 
